@@ -1,164 +1,232 @@
 # String Library
 
-::: warning
-This feature is still in progress and is not complete.
-:::
+Strings are immutable sequences of characters created with `"..."` or `'...'` - both interpolate `{expr}`. Indexing `s[i]` reads a single-character string; `len(s)` counts characters. The `string.*` functions cover the rest.
 
-::: fn string.sub
-param string: string - The string to extract the substring from
-param startIndex: int - The starting index.
-param endIndex?: int - The ending index.
-returns string
-
-> Returns a substring from a string.
-
-```gaug
-var Original = "Hello World!";
-var Sub = string.sub(Original, 0, 6);
-
-print(Sub); # Hello
-```
-:::
-
-::: fn string.split
-param string: string - The string to split.
-param seperator: string - The seperator inside the string, you cannot use empty strings to get every character.
-returns list
-
-> Splits the string using the passed seperator and returns a list.
-
-```gaug
-var Original = "Hello World!";
-var Sub = string.split(Original, " ");
-
-print(Sub); # [Hello, World!]
-```
-:::
-
-::: fn string.join
-param seperator: string - The seperator to add in the middle of list keys.
-param List: list - The seperator inside the string, you cannot use empty strings to get every character.
-returns string
-
-> Joins every item in the list by the passed seperator then returns it.
-
-```gaug
-var GroceryList = {
-    "Milk",
-    "Banana",
-    "Apple",
-    "Lettuce",
-};
-
-var Seperator = ", ";
-var NewString = string.join(Seperator, GroceryList);
-
-print(NewString); # Milk, Banana, Apple, Lettuce
-```
-:::
-
-::: fn string.upper
-param string: string - The string to capitalize.
-returns string
-
-> Returns the fully-capitalized string
-
-```gaug
-var Original = "Hello World!";
-var Capitalized = string.upper(Original);
-
-print(Capitalized); # HELLO WORLD!
-```
-:::
-
-::: fn string.lower
-param string: string - The string to decapitalize.
-returns string
-
-> Returns the fully decapitalized string
-
-```gaug
-var Original = "Hello World!";
-var Capitalized = string.lower(Original);
-
-print(Capitalized); # hello world!
-```
-:::
+## Inspecting
 
 ::: fn string.find
-param haystack: string - The string to find the needle in.
-param needle: string - The string to be found inside the haystack.
+param s: string
+param sub: string
 returns number
-
-> Returns the found needle inside the haystack.
-
-```gaug
-var Original = "Hello World!";
-var Found = string.find(Original, "Hello");
-var NotFound = string.find(Original, "Banana");
-
-print(Found); # 0 (At First letter)
-print(NotFound); # -1 (Not found)
-```
-:::
-
-::: fn string.trim
-param string: string - The string to trim.
-returns string
-
-> Returns the trimmed and cleaned up string.
+> Index of the first occurrence of `sub`, or `-1`.
 
 ```gaug
-var Original = "            Hello World!            ";
-var Trimmed = string.trim(Original);
-
-print(Trimmed); # Hello World!
-```
-:::
-
-::: fn string.replace
-param string: string - The target string to search and replace in.
-param oldString: string - The replacement string that will be replaced.
-param newString: string - The replacement string that will replace.
-param count?: int - The maximum amount of replacements that can be made.
-returns string
-
-> Returns the string replaced
-
-```gaug
-var Original = "Hello World!";
-var Replaced = string.replace(Original, "Hello", "Bye");
-
-print(Replaced); # Bye World!
+print(string.find("hello", "ll"));    # 2
+print(string.find("hello", "z"));     # -1
 ```
 :::
 
 ::: fn string.startswith
-param string: string - The string to search.
-param prefix: string - The string to check for.
+param s: string
+param prefix: string
 returns boolean
 
-> Returns true if the passed string starts with the prefix, otherwise false.
-
 ```gaug
-var Original = "Hello World!";
-var startsWith = string.startswith("Hello");
-
-print(startsWith); # true
+print(string.startswith("hello", "he"));    # true
 ```
 :::
 
 ::: fn string.endswith
-param string: string - The string to trim.
-param suffix: string - The string to check for.
+param s: string
+param suffix: string
 returns boolean
 
-> Returns true if the passed string ends with the suffix, otherwise false.
+```gaug
+print(string.endswith("hello", "lo"));    # true
+```
+:::
+
+::: note
+There is no `string.len` - `len(s)` is a core builtin and works on strings, lists, dicts, and buffers.
+:::
+
+## Extracting and building
+
+::: fn string.sub
+param s: string
+param start: number
+param end?: number
+returns string
+> Substring from `start` to `end` (exclusive). `end` defaults to the string's length. Out-of-range indexes clamp to the string bounds - negative `start` becomes `0`, oversized `end` becomes the length.
 
 ```gaug
-var Original = "Hello World!";
-var endsWith = string.endswith("World");
+print(string.sub("hello world", 6));       # world
+print(string.sub("hello world", 0, 5));    # hello
+print(string.sub("hello", -3));            # hello - negative start clamps to 0
+```
+:::
 
-print(endsWith); # Output will be false, since it ends with "World!", not "World".
+::: fn string.split
+param s: string
+param sep: string - cannot be empty
+returns list of strings
+> Splits on `sep`.
+
+```gaug
+print(string.split("a,b,c", ","));    # [a, b, c]
+print(string.split("one two", " "));  # [one, two]
+```
+:::
+
+::: fn string.join
+param list: list of strings
+param sep: string
+returns string
+> Joins with `sep` between elements - **list first, separator second**.
+
+```gaug
+print(string.join(["a", "b", "c"], "-"));    # a-b-c
+```
+:::
+
+::: fn string.repeat
+param s: string
+param n: number
+returns string
+> `s` repeated `n` times.
+
+```gaug
+print(string.repeat("ab", 3));    # ababab
+```
+:::
+
+::: fn string.replace
+param s: string
+param from: string
+param to: string
+returns string
+> Replaces **every** occurrence of `from` with `to`.
+
+```gaug
+print(string.replace("aaa", "a", "b"));              # bbb
+print(string.replace("a-b-c", "-", "+"));           # a+b+c
+```
+:::
+
+::: fn string.reverse
+param s: string
+returns string
+> Reversed copy.
+
+```gaug
+print(string.reverse("gaug"));    # guag
+```
+:::
+
+## Padding
+
+::: fn string.padStart
+param s: string
+param width: number - whole number, 0 to 1000000
+param pad?: string - defaults to a single space
+returns string
+> Pads `s` on the left with `pad` until it is `width` characters long. Returns `s` unchanged when it already meets `width`.
+
+```gaug
+print(string.padStart("5", 3, "0"));    # 005
+```
+:::
+
+::: fn string.padEnd
+param s: string
+param width: number - whole number, 0 to 1000000
+param pad?: string - defaults to a single space
+returns string
+> Same as `padStart` but pads on the right.
+
+```gaug
+print(string.padEnd("5", 3));           # "5  "
+```
+:::
+
+## Case
+
+::: fn string.upper
+param s: string
+returns string
+
+```gaug
+print(string.upper("hello"));    # HELLO
+```
+:::
+
+::: fn string.lower
+param s: string
+returns string
+
+```gaug
+print(string.lower("HeLLo"));    # hello
+```
+:::
+
+::: fn string.trim
+param s: string
+returns string
+> Strips leading and trailing whitespace.
+
+```gaug
+print(string.trim("  hi  "));    # hi
+```
+:::
+
+## Formatting
+
+::: fn string.format
+param template: string
+param ...args: any - positional values, or one dict for `{name}` placeholders
+returns string
+> `{0}`, `{1}`, ... placeholders take positional arguments; `{name}` placeholders take a single dict argument. `{{` and `}}` escape literal braces - and because `{...}` is *also* Gaug's string interpolation, the template itself needs `{{`/`}}` escapes in source:
+
+```gaug
+print(string.format("{{0}} plus {{1}} equals {{2}}", 1, 2, 3));
+# 1 plus 2 equals 3
+
+print(string.format("Hello {{name}}!", {("name") = "gaug"}));
+# Hello gaug!
+```
+
+For simple cases, `"text {expr} text"` interpolation is shorter - `string.format` earns its keep with positional reuse (`{0}` twice) and dict-driven templates.
+:::
+
+## Characters
+
+::: fn string.ord
+param s: string
+returns number
+> Unicode code point of the first character.
+
+```gaug
+print(string.ord("A"));    # 65
+```
+:::
+
+::: fn string.chr
+param n: number
+returns string
+> Single-character string for code point `n`.
+
+```gaug
+print(string.chr(66));    # B
+```
+:::
+
+## URL encoding
+
+::: fn string.urlencode
+param s: string
+returns string
+> Percent-encoding for query strings and paths - alphanumerics and `-_.~` pass through, everything else becomes `%XX`.
+
+```gaug
+print(string.urlencode("a b&c"));     # a%20b%26c
+```
+:::
+
+::: fn string.urldecode
+param s: string
+returns string
+
+```gaug
+print(string.urldecode("a%20b%26c")); # a b&c
 ```
 :::

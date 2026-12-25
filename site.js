@@ -7,61 +7,159 @@
   // Edit gaug.tmLanguage.json to change what gets highlighted. Scope names map to the site's token classes by prefix.
   const GRAMMAR_URL = "gaug.tmLanguage.json";
   const SCOPE_CLASS = [
-    ["comment", "c"], ["string", "t"], ["constant", "n"], ["keyword.operator", "o"], ["keyword", "k"],
-    ["storage", "s"], ["entity.name.function", "f"], ["support.function", "f"], ["support.type", "y"], ["variable", "v"]
+    ["comment", "c"], ["string", "t"], ["constant", "n"],
+    ["keyword.operator", "o"], ["keyword", "k"],
+    ["storage.type", "y"], ["storage", "s"],
+    ["entity.name.function", "f"], ["entity.name", "y"],
+    ["support.function", "f"], ["support.module", "y"], ["support.constant", "n"], ["support.type", "y"],
+    ["variable", "v"]
   ];
-  const classOf = scope => { for (const [p, c] of SCOPE_CLASS) if (scope === p || scope.startsWith(p + ".")) return c; return ""; };
-  let RULES = [];
+  // a name can hold several space-separated scopes; the first one that maps to a class wins
+  const classOf = scope => {
+    for (const s of String(scope || "").split(/\s+/))
+      for (const [p, c] of SCOPE_CLASS) if (s === p || s.startsWith(p + ".")) return c;
+    return "";
+  };
+
+  /* Oniguruma (TextMate) -> JavaScript regex */
+  const POSIX = { alpha: "a-zA-Z", digit: "0-9", alnum: "a-zA-Z0-9", upper: "A-Z", lower: "a-z", space: "\\s", blank: " \\t", word: "\\w", xdigit: "0-9a-fA-F", punct: "!-\\/:-@\\[-`{-~" };
+  function onig(p) {
+    let flags = "ym", out = "", inCls = false, quant = false;   // "m": ^ and $ work per line, like TextMate
+    const lead = p.match(/^\(\?([a-z]+)\)/);
+    if (lead) { if (lead[1].includes("i")) flags += "i"; p = p.slice(lead[0].length); }
+    if (/\\[pP]\{/.test(p)) flags += "u";
+    for (let i = 0; i < p.length; i++) {
+      const c = p[i];
+      if (c === "\\") {
+        const n = p[++i];
+        if (n === undefined) break;
+        out += n === "h" ? (inCls ? "0-9a-fA-F" : "[0-9a-fA-F]") : n === "H" ? "[^0-9a-fA-F]"
+          : n === "A" ? "(?<![\\s\\S])" : n === "z" ? "(?![\\s\\S])" : n === "Z" ? "(?=\\n?(?![\\s\\S]))"
+          : n === "G" ? "" : "\\" + n;
+        quant = false; continue;
+      }
+      if (inCls) {
+        const pm = /^\[:(\w+):\]/.exec(p.slice(i));
+        if (pm && POSIX[pm[1]]) { out += POSIX[pm[1]]; i += pm[0].length - 1; continue; }
+        if (c === "]") inCls = false;
+        out += c; continue;
+      }
+      if (c === "[") { inCls = true; out += c; if (p[i + 1] === "^") { out += "^"; i++; } continue; }
+      if (c === "(" && p.startsWith("(?>", i)) { out += "(?:"; i += 2; quant = false; continue; }   // atomic group
+      if (c === "+" && quant) { quant = false; continue; }                                         // possessive quantifier
+      quant = c === "*" || c === "+" || c === "?" || c === "}";
+      out += c;
+    }
+    return { source: out, flags };
+  }
+  const mk = (pat, caps) => {
+    const { source, flags } = onig(pat);
+    return new RegExp(source, flags + (caps ? "d" : ""));
+  };
+  const capMap = o => {
+    if (!o) return null;
+    const r = {};
+    for (const k of Object.keys(o)) r[k] = classOf((o[k] || {}).name);
+    return r;
+  };
+
+  let ROOT = [];
   function compileGrammar(gr) {
-    const rules = [], repo = gr.repository || {};
-    const add = (r, p) => { try { rules.push(r); } catch (e) { console.warn("gaug grammar: bad pattern", p, e.message); } };
-    const walk = (list, depth) => {
-      if (depth > 8) return;
+    const repo = gr.repository || {}, cache = {};
+    const entry = key => {
+      if (!cache[key]) {                       // cached first so recursive includes can't loop forever
+        cache[key] = [];
+        if (repo[key]) cache[key].push(...compile([repo[key]]));
+      }
+      return cache[key];
+    };
+    const compile = list => {
+      const rules = [];
       for (const p of list || []) {
         try {
-          if (p.include) { const e = repo[String(p.include).replace(/^#/, "")]; if (e) walk([e], depth + 1); }
-          else if (p.patterns && !p.match && !p.begin) walk(p.patterns, depth + 1);
-          else if (p.match) add({ cls: classOf(p.name || ""), caps: p.captures, re: new RegExp(p.match, p.captures ? "yd" : "y") }, p.match);
-          else if (p.begin && p.end) add({ cls: classOf(p.name || ""), re: new RegExp(p.begin + "[\\s\\S]*?(?:" + p.end + "|$)", "y") }, p.begin);
+          if (p.include) {
+            const k = String(p.include);
+            if (k === "$self" || k === "$base") rules.push({ group: ROOT });
+            else if (k[0] === "#") rules.push({ group: entry(k.slice(1)) });
+          } else if (p.match) {
+            const caps = capMap(p.captures);
+            rules.push({ cls: classOf(p.name), caps, re: mk(p.match, caps) });
+          } else if (p.begin && p.end) {
+            const bc = capMap(p.beginCaptures || p.captures), ec = capMap(p.endCaptures || p.captures);
+            rules.push({
+              cls: classOf(p.name), content: classOf(p.contentName),
+              bc, ec, begin: mk(p.begin, bc), end: mk(p.end, ec), rules: compile(p.patterns)
+            });
+          } else if (p.patterns) rules.push({ group: compile(p.patterns) });
         } catch (e) { console.warn("gaug grammar: bad pattern", p.match || p.begin, e.message); }
       }
+      return rules;
     };
-    walk(gr.patterns, 0);
-    return rules;
+    ROOT.length = 0;
+    ROOT.push(...compile(gr.patterns));
+    return ROOT;
   }
-  const span = (cls, s) => cls ? `<span class="${cls}">${esc(s)}</span>` : esc(s);
-  function highlight(src) {
-    let i = 0, out = "";
-    while (i < src.length) {
-      let hit = false;
-      for (const r of RULES) {
-        r.re.lastIndex = i;
-        const m = r.re.exec(src);
-        if (!m || !m[0].length) continue;
-        const end = i + m[0].length;
-        if (r.caps && m.indices) {            // per-group scopes from "captures"
-          let pos = i;
-          const gs = Object.keys(r.caps).map(Number).filter(n => m.indices[n]).sort((x, y) => m.indices[x][0] - m.indices[y][0]);
-          for (const n of gs) {
-            const [gs0, ge] = m.indices[n];
-            if (gs0 < pos) continue;
-            out += span(r.cls, src.slice(pos, gs0)) + span(classOf((r.caps[n] || {}).name || ""), src.slice(gs0, ge));
-            pos = ge;
-          }
-          out += span(r.cls, src.slice(pos, end));
-        } else out += span(r.cls, m[0]);
-        i = end; hit = true; break;
-      }
-      if (!hit) { out += esc(src[i]); i++; }
+
+  const span = (cls, s) => !s ? "" : cls ? `<span class="${cls}">${esc(s)}</span>` : esc(s);
+
+  // colours one match, using per-group scopes from "captures" when there are any
+  function capHtml(src, m, base, caps) {
+    if (!caps || !m.indices) return span(base, m[0]);
+    const end = m.index + m[0].length, base0 = caps[0] || base;
+    let pos = m.index, out = "";
+    const gs = Object.keys(caps).map(Number).filter(n => n > 0 && m.indices[n]).sort((a, b) => m.indices[a][0] - m.indices[b][0]);
+    for (const n of gs) {
+      const [a, b] = m.indices[n];
+      if (a < pos) continue;
+      out += span(base0, src.slice(pos, a)) + span(caps[n] || base0, src.slice(a, b));
+      pos = b;
     }
-    return out;
+    return out + span(base0, src.slice(pos, end));
   }
+
+  function find(src, i, rules, depth) {
+    if (depth > 20) return null;
+    for (const r of rules) {
+      if (r.group) { const h = find(src, i, r.group, depth + 1); if (h) return h; continue; }
+      const re = r.re || r.begin;
+      re.lastIndex = i;
+      const m = re.exec(src);
+      if (m && m[0].length) return { r, m };
+    }
+    return null;
+  }
+
+  // tokenises from i until `end` matches (or the input ends); returns [html, nextIndex]
+  function tok(src, i, rules, end, innerCls, endCls, ec) {
+    let out = "", buf = "";
+    const flush = () => { out += span(innerCls, buf); buf = ""; };
+    while (i < src.length) {
+      if (end) {
+        end.lastIndex = i;
+        const e = end.exec(src);
+        if (e) { flush(); return [out + capHtml(src, e, endCls, ec), i + e[0].length]; }
+      }
+      const h = find(src, i, rules, 0);
+      if (!h) { buf += src[i++]; continue; }
+      flush();
+      const { r, m } = h, next = i + m[0].length;
+      if (r.begin) {
+        out += capHtml(src, m, r.cls, r.bc);
+        const [inner, ni] = tok(src, next, r.rules, r.end, r.content || r.cls, r.cls, r.ec);
+        out += inner; i = ni;
+      } else { out += capHtml(src, m, r.cls, r.caps); i = next; }
+    }
+    flush();
+    return [out, i];
+  }
+  const highlight = src => tok(src, 0, ROOT, null, "", "", null)[0];
+
   let grammarP;
   function loadGrammar() {
     return grammarP || (grammarP = fetch(GRAMMAR_URL, { cache: "no-cache" })
       .then(r => { if (!r.ok) throw new Error(GRAMMAR_URL + ": HTTP " + r.status); return r.text(); })
       .then(lenient)
-      .then(gr => { RULES = compileGrammar(gr); return RULES; })
+      .then(gr => { compileGrammar(gr); return ROOT; })
       .catch(e => { grammarP = null; throw e; }));
   }
 

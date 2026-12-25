@@ -1,133 +1,160 @@
 # File Library
-This library is used for handling files in Gaug.
+
+File and path operations. Fetch with:
+
+```gaug
+get gauglib file;
+```
+
+Every function is available without a prefix once imported - `file` is a
+class whose `const global func`s are called as `file.read(...)`,
+`file.write(...)`, and so on.
 
 ::: warning
-Attempting to access the `file` library while in safe mode will result in errors!
+File access is blocked in safe mode - every function raises an error
+when `gaug.safeMode()` is true.
 :::
 
-## `file.read(path: string)`
-> Returns the file's contents as a string.
+## Reading and writing
+
+::: fn file.exists
+param path: string
+returns boolean
+> `true` when a file or directory exists at `path`.
 
 ```gaug
-# Example.gaug
-var module = {};
-module<"Variable1"> = 5
-module<"Variable2"> = "5"
-
-return module;
-
-# main.gaug
-var Contents = file.read("./modules/Example.gaug")
-print(Contents)
+file.exists("./config.gaug");   # true / false
 ```
+:::
 
-`Output:`
-```
-var module = {};
-module<"Variable1"> = 5
-module<"Variable2"> = "5"
+::: fn file.stat
+param path: string
+returns dict `{size, modified, isDirectory, isFile}`
+> Metadata about a path. Raises an error when the path does not exist.
+:::
 
-return module;
-```
-
-## `file.write(path: string, newContent: string)`
-> Returns the file's contents as a string.
+::: fn file.read
+param path: string
+returns string
+> The whole file decoded as UTF-8 text. Fails if the file does not exist
+> or is not valid UTF-8.
 
 ```gaug
-# Example.gaug
-var module = {};
-module<"Variable1"> = 5;
-module<"Variable2"> = "5";
-
-return module;
-
-# main.gaug
-var PreviousContents = file.read("./modules/Example.gaug");
-file.write("./modules/Example.gaug", "print('Hello!'); ");
-
-var NewContent = file.read("./modules/Example.gaug");
-print("Previous:" PreviousContents, "new:", NewContent);
+var src = file.read("./main.gaug");
 ```
+:::
 
-`Output:`
-```
-Previous: 
-var module = {};
-module<"Variable1"> = 5;
-module<"Variable2"> = "5";
+::: fn file.readBytes
+param path: string
+returns buffer
+> The whole file as a `runtime.bytes` buffer - the right choice for
+> binary files.
+:::
 
-return module; 
-New: print('Hello!');
-```
+::: fn file.readRange
+param path: string
+param offset: number
+param count: number
+returns buffer
+> `count` bytes starting at `offset`. `offset` and `count` must be
+> non-negative integers.
+:::
 
-## `file.append(path: string, newContent: string)`
-> Appends a line to a file.
+::: fn file.write
+param path: string
+param data: string or buffer
+> Writes `data`, replacing the file. Strings are UTF-8 encoded;
+> `runtime.bytes` buffers are written raw. Creates the file if needed.
 
 ```gaug
-# Example.gaug
-var module = {};
-module<"Variable1"> = 5;
-module<"Variable2"> = "5";
-
-return module;
-
-# main.gaug
-var PreviousContents = file.read("./modules/Example.gaug");
-file.append("./modules/Example.gaug", "print('Hello!'); ");
-
-var NewContent = file.read("./modules/Example.gaug");
-print("Previous:" PreviousContents, "New:", NewContent);
+file.write("./out.bin", runtime.bytes.fromHex("deadbeef"));
 ```
+:::
 
-`Output:`
-```
-Previous: 
-var module = {};
-module<"Variable1"> = 5;
-module<"Variable2"> = "5";
+::: fn file.writeString
+param path: string
+param text: string
+> Same as `file.write` but requires a string.
+:::
 
-New: 
-var module = {};
-module<"Variable1"> = 5;
-module<"Variable2"> = "5";
-print('Hello!');
+::: fn file.append
+param path: string
+param data: string or buffer
+> Appends `data` to the end of the file, creating it if needed.
+:::
 
-```
+::: fn file.appendString
+param path: string
+param text: string
+> Same as `file.append` but requires a string.
+:::
 
-## `file.exists(path: string)`
-> Checks if a file exists.
+## Directories and names
+
+::: fn file.mkdir
+param path: string
+> Creates a directory (and missing parents where the platform allows).
+:::
+
+::: fn file.remove
+param path: string
+> Deletes a file or empty directory.
+:::
+
+::: fn file.rename
+param from: string
+param to: string
+> Renames or moves a file.
+:::
+
+::: fn file.list
+param path: string
+returns list of dicts `{name, isDirectory, isFile, size}`
+> Entries in a directory. Order is not guaranteed.
+:::
+
+::: fn file.listNames
+param path: string
+returns list of strings
+> Just the entry names in a directory - cheaper than `file.list` when
+> you only need names.
 
 ```gaug
-var Exists = file.exists("./modules/Example.gaug");
-print(Exists);
+var names = file.listNames("./src");
+for name in names (
+    print(name);
+);
 ```
+:::
 
-`Output: true`
+## Path helpers
 
-## `file.size(path: string)`
-> Returns the passed file's size in bytes.
+These are pure string operations - they never touch the filesystem, so
+they work in safe mode too.
+
+| Function | Returns |
+|---|---|
+| `file.cwd()` | the process working directory |
+| `file.platform()` | `"windows"`, `"linux"`, ... |
+| `file.join(a, b)` | `a` and `b` joined with the right separator |
+| `file.dirname(path)` | everything before the last separator |
+| `file.basename(path)` | the part after the last separator |
+| `file.stem(path)` | basename without its extension |
+| `file.extension(path)` | the extension including the dot, or `""` |
+| `file.hasExtension(path)` | whether the basename contains a `.` |
 
 ```gaug
-var Exists = file.size("./modules/Example.gaug");
-print(Exists);
+file.join("src", "main.gaug");        # "src/main.gaug" (or "src\\main.gaug")
+file.dirname("src/main.gaug");       # "src"
+file.basename("src/main.gaug");      # "main.gaug"
+file.extension("main.gaug");         # ".gaug"
+file.stem("main.gaug");              # "main"
 ```
 
-`Output: 37`
-
-## `file.remove(path: string)`
-> Deletes the file.
-
-## `file.lines(path: string)`
-> Returns a list containing every line of the passed file.
-
-```gaug
-## Example.gaug
-const x = 5;
-print("Hello!");
-
-## main.gaug
-var Lines = file.lines("./Example.gaug");
-print(Lines);
-```
-
-`Output: [const x = 5;, print("Hello!");]`
+::: note
+For lower-level streaming I/O - open a handle, seek, read chunks -
+use `runtime.fs.*` (`open`, `read`, `write`, `seek`, `tell`, `flush`,
+`close`, `copy`, `stat`, `exists`, `list`, `mkdir`, `remove`, `rename`,
+`readAll`, `writeAll`). The `file` package is the friendlier
+whole-file/path API on top of similar primitives.
+:::

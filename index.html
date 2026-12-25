@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="favicon-64.png">
 <link rel="apple-touch-icon" href="gaug-icon.png">
 <title>Gaug</title>
-<meta name="description" content="Gaug is a small typed scripting language with a tree-walking interpreter, written in C.">
+<meta name="description" content="Gaug — Granular, Application-oriented, Universal, General-purpose Language. A dynamically-typed scripting language written in C.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -37,7 +37,7 @@
   <header class="hero wrap">
     <h1><span class="sr">Gaug</span><span class="ch" style="--i:0" aria-hidden="true">G</span><span class="ch" style="--i:1" aria-hidden="true">a</span><span class="ch" style="--i:2" aria-hidden="true">u</span><span class="ch" style="--i:3" aria-hidden="true">g</span></h1>
     <div class="hero-side">
-      <p class="lede">A small typed scripting language with a tree-walking interpreter, written in C.</p>
+      <p class="lede">G.A.U.G. — Granular, Application-oriented, Universal, General-purpose Language. A dynamically-typed scripting language written in C.</p>
       <div class="ctas">
         <a class="btn solid" href="docs.html#/installation">Installation</a>
         <a class="btn" href="docs.html" data-docs>Documentation</a>
@@ -163,26 +163,26 @@ gaug_shutdown();</code></pre>
 
 <script src="site.js?v=6"></script>
 <script>
-const SAMPLE = `const scores = {8, 3, 5}
-var total = 0
+const SAMPLE = `const scores = [8, 3, 5];
+var total = 0;
 
-double(x: number) -> (
-    return x * 2
-) >>> number
+func double(x: number) -> (
+    return x * 2;
+) >>> number;
 
-for s in scores -> (
-    total += double(s)
-)
+for s in scores (
+    total += double(s);
+);
 
-if total > 20 -> (
-    print("big: " + total)
-) elseif total > 10 -> (
-    print("medium")
+if (total > 20) -> (
+    print("big: " + total);
+) elseif (total > 10) -> (
+    print("medium: " + total);
 ) else -> (
-    print("small")
-)
+    print("small: " + total);
+);
 
-gc.collect()
+gc.collect();
 `;
 const ta = document.getElementById("ta"), hl = document.getElementById("hl"), gut = document.getElementById("gut");
 function render(){

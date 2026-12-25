@@ -1,74 +1,64 @@
-# Garbage Collector
+# Garbage Collection
 
-::: warning
-It is not recommended to use ::: fn gc.disable() ::: unless you know what you are doing.
+Gaug uses a tracing garbage collector. Strings, lists, dicts, buffers, class instances, tasks, and closures are heap-allocated; numbers, booleans, and `null` are not. When the number of allocations since the last collection reaches a threshold, the collector marks everything reachable from environments, the operand stack, and tracked tasks, then sweeps the rest.
 
-If not handled well you may cause memory leaks and lead to your program crashing!
-:::
+You never need to free anything - but the collector can be observed and tuned.
 
-::: warning
-This feature is still in progress and is not complete.
-
-### **This documentation is outdated and is in current rework!**
-:::
+## `gc` namespace
 
 ::: fn gc.enable
-> Enables the Garbage Collector, automatically turned on.
+> Re-enable automatic collection. On by default.
 :::
 
-## `gc.disable()`
-> Disables the Garbage Collector.
+::: fn gc.disable
+> Stop automatic collection. Manual `gc.collect()` still works. Only disable around code that allocates heavily and collect immediately after - everything allocated while it is off leaks until then.
+:::
 
-## `gc.collect()`
-> Forces a collection regardless of gc is enabled or the threshold.
+::: fn gc.collect
+> Force a full collection now, whether or not the collector is enabled or the threshold was reached.
 
 ```gaug
 gc.disable();
 
-var Variable >>> int = 0;
-
-while (Variable < 100) -> (
-    print("Variable: " + Variable)
-)
-
-gc.collect(); # once we are done we collect the unused garbage
-```
-
-`Output: Current Garbage: 0`
-
-## `gc.setthreshold(threshold: number)`
-> Sets the Garbage Collector's allocation threshold. The allocation threshold is automatically set to 256 by default.
-
-```gaug
-print("Current Threshold: " + gc.getthreshold());
-
-var OldThreshold = gc.setthreshold(1000);
-print("Old Threshold", OldThreshold, "New Threshold:", gc.getthreshold());
-
 var i = 0;
 while (i < 5000) -> (
-    var s = "item " + i;
+    var s = "item " + i;          # garbage accumulates
     i += 1;
 );
 
-print(gc.count());
+gc.collect();                     # reclaim it all at once
+print(gc.count());                # live objects after collection
 ```
+:::
 
-`Output:`
+::: fn gc.count
+returns number
+> Number of live GC objects.
+:::
 
-```
-Current Threshold: 256
-Old Threshold 256 New Threshold: 1000
-5
-```
-
-## `gc.getthreshold() >>> int`
-> Returns the Garbage Collector's allocation threshold.
+::: fn gc.setthreshold
+param threshold: number - must be non-negative
+> Set the allocation threshold; collection runs when allocations since the last collection reach it.
 
 ```gaug
-print("Current Threshold: " + gc.getthreshold());
-gc.setthreshold(1000);
-print("New Threshold:", gc.getthreshold());
+print(gc.getthreshold());         # 4096
+gc.setthreshold(10000);           # collect less often
 ```
+:::
 
-`Output: Current Threshold: 256`
+::: fn gc.getthreshold
+returns number
+> The current allocation threshold. Defaults to 4096 and grows with the live object count, so collection frequency self-adjusts: small scripts collect at a fixed cadence regardless of heap size, large heaps collect roughly when the heap could double.
+:::
+
+::: warning
+`gc.disable()` without a matching `gc.collect()` leaks everything allocated while it is off. Only disable it around code that allocates heavily and collect immediately after.
+:::
+
+## What is and isn't collected
+
+- **Collected**: strings, lists, dicts, buffers, class instances, tasks, function closures - anything reachable only through other garbage.
+- **Roots**: every environment's variables (globals, function locals, `except` bindings), the operand stack, deferred calls, `with` resources, and pending task arguments.
+- **Not GC'd**: numbers, booleans, `null`, and handles into the C runtime (open files, DLL handles) - those are closed by `with`/`defer`, not the collector.
+
+There are no finalizers: a collected object simply disappears. If a resource needs deterministic cleanup - a file, a DLL, a GUI window - use [`with` or `defer`](resources), which the GC never waits for.

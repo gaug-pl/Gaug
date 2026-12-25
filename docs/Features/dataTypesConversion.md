@@ -1,37 +1,57 @@
 # Converting Data Types
 
-::: warning
-This feature is still in progress and is not complete.
-:::
+The `*ify` builtins convert between strings and values. Each takes exactly one argument and, for class instances, dispatches to the matching `this::*ify` cmethod - so `stringify(c)` on a `Circle` calls `Circle`'s `this::stringify`.
 
-## `stringify(...super)`
-> Turns the passed arguments into strings and returns them back
+## `stringify(v)` → string
+
+Renders any value as text - the same representation `print` uses.
+
 ```gaug
-var Strings = stringify(true, false, 5.0, 2);
-print(Strings);
-
+print(stringify(true));          # true
+print(stringify([1, 2]));        # [1, 2]
+print(stringify({("a") = 1}));   # {a: 1}
 ```
 
-`Output: true false 5 2` 
+String interpolation `"{v}"` does the same thing inline.
 
-## `numberify(val: ${number, string})`
-> Turns the passed argument into a number and returns it back
+## `numberify(v)` → number
+
+Accepts a number (returned unchanged) or a string containing a number. Unparseable strings are an error.
+
 ```gaug
-var Number = numberify("5");
-print(Number);
-
+print(numberify("42.5"));    # 42.5
+print(numberify(7));         # 7
+print(numberify("abc"));     # error: cannot parse 'abc' as a number
 ```
 
-`Output: 5` 
+## `integerify(v)` → number
 
-## `floatify(val: ${number, string})`
-> Turns the passed argument into a float and returns it back
+Truncates a number toward zero. Requires a number (or a class with `this::integerify`).
 
-## `booleanify(val: string)`
-> Turns the passed string argument into a bool and returns it back
 ```gaug
-var Boolean = booleanify("true");
-print(Boolean);
+print(integerify(7.9));      # 7
+print(integerify(-7.9));     # -7
 ```
 
-`Output: true`
+## `floatify(v)` → number
+
+Returns the numeric value; for whole numbers it is effectively a no-op since all Gaug numbers are doubles. Requires a number.
+
+```gaug
+print(floatify(3));          # 3
+```
+
+## `booleanify(v)` → boolean
+
+Returns the truthiness of the value - `false` only for `false`, `null`, and `0`.
+
+```gaug
+print(booleanify("true"));    # true
+print(booleanify("false"));   # true - non-empty strings are truthy
+print(booleanify(0));         # false
+print(booleanify("") );       # true - empty string is truthy too
+```
+
+## Inspecting instead of converting
+
+When you need to know what a value *is* rather than convert it, use `type(v)` and `supertype(v)` - see [Builtins](builtins).

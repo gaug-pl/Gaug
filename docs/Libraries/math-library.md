@@ -1,199 +1,283 @@
 # Math Library
-::: warning
-This feature is still in progress and is not complete.
+
+All `math.*` functions take and return numbers (doubles). For remainders use the `%` operator - there is no `math.modulo`.
+
+## Constants
+
+::: const math.pi
+type number
+value 3.141592653589793
 :::
 
-::: const math.inf 
+::: const math.inf
 type number
-> Returns the largest possible number.
-
-```gaug
-var Infinity = math.inf;
-
-print(Infinity); # inf
-```
+value +infinity
 :::
 
 ::: const math.low
 type number
-> Returns the smallest number possible. (Excluding NaN)
-
-::: const math.pi
-type number
-> Returns the value of Pi down to 20 digits, but in the output it gets rounded to 5 digits
-
-```gaug
-var Pi = math.pi;
-
-print(Pi); # 3.14159
-```
-
-::: fn math.sqrt
-param Value: number - The value to get the square root of.
-
-> Returns the square root of the passed number.
-
-```gaug
-var Answer = math.sqrt(16);
-
-print(Answer); # 8
-```
+value -9223372036854775808 (LLONG_MIN)
+> The lowest integer value.
 :::
 
-::: fn math.abs
-param Value: number - The value to get the absolute value of.
-
-> Returns the absolute value of the passed number.
-
-```gaug
-var Answer = math.abs(-100);
-
-print(Answer); # 100
-```
-:::
-
-::: fn math.min
-param ...val: number - The values to get the minimum of.
-
-> Returns the lowest number passed in the parameters.
-
-```gaug
-var minimumValue = math.min(1, 5, 7, 2, 0, -5, math.inf);
-
-print(minimumValue); # -5
-```
-:::
-
-::: fn math.max
-param ...val: number - The values to get the maximum of.
-
-> Returns the highest number passed in the parameters.
-
-```gaug
-var minimumValue = math.min(1, 5, 7, 2, 0, -5, math.inf);
-
-print(minimumValue); # inf
-```
-:::
+## Rounding
 
 ::: fn math.floor
-param Value: number - The value to floor.
-
-> Returns a number rounded down to the nearest whole integer that is less than or equal to the given number.
+param x: number
+returns number
+> Round toward -infinity.
 
 ```gaug
-var Floored = math.floor(5.2);
-
-print(Floored); # 5
+print(math.floor(3.7));    # 3
 ```
 :::
 
 ::: fn math.ceil
-param Value: number
-
-> Returns a number rounded up to the nearest whole integer (toward positive infinity).
+param x: number
+returns number
+> Round toward +infinity.
 
 ```gaug
-var ceil = math.ceil(5.2);
-
-print(ceil); # 6
+print(math.ceil(3.2));     # 4
 ```
 :::
 
 ::: fn math.round
-param Value: number - The value to round.
-
-> Returns a number with its decimal point rounded.
+param x: number
+returns number
+> Round to nearest.
 
 ```gaug
-var Rounded = math.floor(5.5);
+print(math.round(3.5));    # 4
+```
+:::
 
-print(Rounded); # 5
+::: fn math.abs
+param x: number
+returns number
+> Absolute value.
+
+```gaug
+print(math.abs(-5));       # 5
+```
+:::
+
+::: fn math.sign
+param x: number
+returns number
+> `-1`, `0`, or `1`.
+
+```gaug
+print(math.sign(-5));      # -1
+```
+:::
+
+To truncate toward zero use the core `integerify(x)` builtin, not a math function.
+
+## Powers and roots
+
+::: fn math.sqrt
+param x: number
+returns number
+> Square root - errors on negative input.
+
+```gaug
+print(math.sqrt(16));              # 4
 ```
 :::
 
 ::: fn math.pow
-param Value: number - The value to apply the power to.
-param multiplier: number - The multiplier of the power.
-
-> Returns the number powered to the multiplier.
+param x: number
+param y: number
+returns number
+> `x` to the `y`.
 
 ```gaug
-var Result = math.pow(2, 2);
-
-print(Result); # 4
+print(math.pow(2, 10));            # 1024
 ```
 :::
 
-::: fn math.sin
-param Value: number - The value to take the sine of.
-
-> Calculates the sine of an angle and returns it. (Expects radians)
+::: fn math.hypot
+param ...args: number - 2 to 64 arguments
+returns number
+> Euclidean norm of the arguments.
 
 ```gaug
-var Result = math.sin(360);
+print(math.hypot(3, 4));           # 5
+```
+:::
 
-print(Result); # 0.958916
+## Trigonometry
+
+Angles are radians; `math.deg`/`math.rad` convert.
+
+::: fn math.sin
+param x: number
+returns number
+> Sine.
+
+```gaug
+print(math.sin(math.pi / 2));      # 1
 ```
 :::
 
 ::: fn math.cos
-param Value: number - The value to evaluate the cos of.
-
-> Calculates the sine of an angle and returns it. (Expects radians)
-
-```gaug
-
-```
+param x: number
+returns number
+> Cosine.
 :::
 
 ::: fn math.tan
-param Value: number - The value to evaluate the tan of.
+param x: number
+returns number
+> Tangent.
+:::
 
-> Template
+::: fn math.asin
+param x: number
+returns number
+> Arc sine.
+:::
+
+::: fn math.acos
+param x: number
+returns number
+> Arc cosine.
+:::
+
+::: fn math.atan
+param x: number
+returns number
+> Arc tangent.
+:::
+
+::: fn math.atan2
+param y: number
+param x: number
+returns number
+> Two-argument arctangent, correct quadrant.
 
 ```gaug
-
+print(math.atan2(1, 1));           # 0.785398
 ```
 :::
+
+::: fn math.deg
+param r: number - radians
+returns number
+> Convert radians to degrees.
+
+```gaug
+print(math.deg(math.pi));          # 180
+```
+:::
+
+::: fn math.rad
+param d: number - degrees
+returns number
+> Convert degrees to radians.
+:::
+
+## Logarithms and exponentials
 
 ::: fn math.log
-param Value: number
-
-> Template
+param x: number
+returns number
+> Natural logarithm.
 
 ```gaug
-
+print(math.log(10));                              # 2.302585
+print(math.log(100) / math.log(10));              # log10(100) = 2
 ```
 :::
 
-::: fn math.random
-param Value: number
-
-> Template
+There is no `math.e` or `math.exp` - `math.pow` covers exponentials:
 
 ```gaug
-
+print(math.pow(2.718281828459045, 2));            # e^2 ≈ 7.389056
 ```
+
+## Min, max, clamp, lerp
+
+::: fn math.min
+param ...args: number - 1 to 64 arguments
+returns number
+> Smallest argument.
+
+```gaug
+print(math.min(3, 1, 2));        # 1
+```
+:::
+
+::: fn math.max
+param ...args: number - 1 to 64 arguments
+returns number
+> Largest argument.
+
+```gaug
+print(math.max(3, 1, 2));        # 3
+```
+:::
+
+::: fn math.clamp
+param x: number
+param lo: number
+param hi: number
+returns number
+> `x` bounded to `[lo, hi]`.
+
+```gaug
+print(math.clamp(15, 0, 10));    # 10
+```
+:::
+
+::: fn math.lerp
+param a: number
+param b: number
+param t: number
+returns number
+> Linear interpolation `a + (b-a)*t`.
+
+```gaug
+print(math.lerp(0, 10, 0.5));    # 5
+```
+:::
+
+## Predicates
+
+::: fn math.isNaN
+param x: number
+returns boolean
+> Whether `x` is NaN (`0/0` produces one).
+
+```gaug
+print(math.isNaN(0/0));     # true
+```
+:::
+
+::: fn math.isInf
+param x: number
+returns boolean
+> Whether `x` is ±infinity (`1/0` produces one).
+
+```gaug
+print(math.isInf(1/0));     # true
+```
+:::
+
+## Random
+
+::: fn math.random
+returns number
+> Uniform double in `[0, 1)`.
 :::
 
 ::: fn math.randomseed
-param Value: number
-
-> Template
-
-```gaug
-
-```
-:::
-
-::: fn math.modulo
-param Value: number
-param Divisor: number
-
-> Template
+param n: number
+> Seed the generator for reproducible sequences.
 
 ```gaug
-
+math.randomseed(42);
+var roll = math.floor(math.random() * 6) + 1;    # die: 1-6
 ```
 :::

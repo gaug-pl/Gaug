@@ -10,7 +10,10 @@
   { "include": "#declaration-headers" },
   { "include": "#declarations" },
   { "include": "#imports" },
+  { "include": "#this-member-access" },
+  { "include": "#library-member-access" },
   { "include": "#member-access" },
+  { "include": "#library-namespaces" },
   { "include": "#contextual-keywords" },
   { "include": "#keywords" },
   { "include": "#types" },
@@ -184,25 +187,10 @@
         },
         {
           "name": "meta.class.visibility.gaug",
-          "match": "\\b(private|global|cmethod|export)\\b",
+          "match": "\\b(private|global|cmethod|export|override|extends|implements)\\b",
           "captures": {
             "1": {
               "name": "storage.modifier.visibility.gaug"
-            }
-          }
-        },
-        {
-          "name": "meta.class.method.declaration.gaug",
-          "match": "\\b(this)(\\.)(onCall)\\b",
-          "captures": {
-            "1": {
-              "name": "variable.language.this.gaug"
-            },
-            "2": {
-              "name": "punctuation.accessor.gaug"
-            },
-            "3": {
-              "name": "entity.name.function.gaug"
             }
           }
         }
@@ -389,7 +377,7 @@
         },
         {
           "name": "entity.name.type.gaug",
-          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b(?=\\s*>>>\\s*\\{)"
+          "match": "(>>>|:)\\s*(?!(?:return|if|elseif|else|while|for|in|break|continue|yield|switch|case|default|and|or|not|true|false|null|this|async|await|defer|var|const)\\b)([A-Za-z_][A-Za-z0-9_]*)"
         }
       ]
     },

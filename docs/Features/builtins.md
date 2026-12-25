@@ -1,103 +1,95 @@
 # Builtins
 
-::: fn print
-param ...val: super - The value to print.
+Core functions available in every Gaug program without an import. For the library namespaces (`string.*`, `math.*`, `list.*`, `dict.*`, `json.*`, `runtime.*`, `gc.*`, `task.*`, `threads.*`) see the [Libraries](../index) section.
 
-> Prints the passed parameters to the console.
+::: fn print
+param ...vals: any
+> Prints its arguments to stdout, separated by spaces, followed by a newline. Any value can be printed - lists, dicts, functions, and tasks all have a readable form.
 
 ```gaug
-print("Hello World!");
+print("Hello", "World");        # Hello World
+print(1, "two", [3, 4]);         # 1 two [3, 4]
 ```
 :::
 
 ::: fn ask
-param ...val: string - The message to print.
-return string
-
-> Prints the passed parameters then pauses the current thread until input is received.
-
-```gaug
-var Name = ask("What's your name? ");
-
-print("Hello!", Name);
-```
-:::
-
-::: fn len
-param string: string - The value to get the length of.
-
-> Returns the amount of characters in the passed string.
+param prompt: string
+returns string or null
+> Prints the prompt and reads a line from stdin. Returns `null` on EOF.
 
 ```gaug
-var String = "Hello World";
-
-print(len(String));
+var name = ask("What's your name? ");
+print("Hello, " + name);
 ```
 :::
 
 ::: fn wait
-param time: number - Time to pause for.
-
-> Pauses the current thread for the amount of time passed. 
+param ms: number
+> Sleeps the current thread for `ms` milliseconds. For real concurrency use `async`/`await` or `threads` - `wait` blocks.
 
 ```gaug
-print("Started!");
-wait(5);
-print("Waited 5 seconds!");
+wait(500);      # pause half a second
+```
+:::
+
+::: fn len
+param v: string or list or dict or buffer
+returns number
+> Length in characters, elements, entries, or bytes respectively.
+
+```gaug
+print(len("hello"));        # 5
+print(len([1, 2, 3]));      # 3
+print(len({("a") = 1}));    # 1
+```
+:::
+
+::: fn type
+param v: any
+returns string
+> The builtin type name: `number`, `string`, `boolean`, `list`, `dict`, `function`, `task`, `null`.
+
+```gaug
+print(type(42));            # number
+print(type([1]));           # list
+```
+:::
+
+::: fn supertype
+param v: any
+returns string
+> Like `type`, but reports user-defined type names for class instances; returns `"super"` for everything else.
+
+```gaug
+print(supertype(player));   # Player, if player has a named type
 ```
 :::
 
 ::: fn error
-param message: string - The message to send.
-param errorEnum: enum - One of the errors under `enum.errors`
-param lineNumber?: number - Line number, must not be outside of the current source file.
-
-> Stops current thread and prints an error message.
+param message: string
+param kind: number - an `enum.errors.*` value
+param line: number - the source line the error should point at
+> Raises an error that `attempt ... except` can catch. Use `func::lineNumber` inside a function to point at the caller's line.
 
 ```gaug
-attempt () -> (
-    # do something here
-) %except *e >>> string* -> (
-    error(e, enum.errors.RUNTIME_ERROR, 2);
-);
+error("bad input", enum.errors.VALUE_ERROR, 1);
 ```
 :::
 
-::: fn type 
-param val: super - The value to get the type of.
+::: fn assert
+param cond: any - truthy check
+param message: string
+param kind: number - an `enum.errors.*` value
+param line: number - the source line the error should point at
+> Returns quietly when `cond` is truthy; otherwise raises `message` as a `kind` error at `line`. The standard way to write checked preconditions and tests.
 
-::: warning WARNING
-The type builtin does not support custom types, If you would like to check for a custom type then it is recommended to use supertype() as it covers super and user-defined types.
+```gaug
+assert(len(items) > 0, "items must not be empty", enum.errors.VALUE_ERROR, 1);
+```
 :::
 
-> Returns the type of the passed value
-
-```gaug
-var String = "Hello";
-var Boolean = true;
-var Float = 5.2;
-
-print(
-    type(String), type(Boolean), type(Float)
-);
-```
-
-::: fn supertype 
-param val: super - The value to get the type of.
-
-> Returns the type of the passed value, can detect user-defined types and super.
-
-```gaug
-type new Player = {
-    Name >>> string;
-    Health >>> int;
-};
-
-var NewPlayer >>> Player = {
-    ("Name") = "Player1";
-    ("Health") = 50;
-};
-
-print(type(NewPlayer)); # dictionary
-print(supertype(NewPlayer)); # Player
-```
+::: fn stringify
+param v: any
+returns string
+> Converts any value to its printable string form. Covered in [Converting Data Types](dataTypesConversion) along with `numberify`, `integerify`, `floatify`, and `booleanify`.
+:::

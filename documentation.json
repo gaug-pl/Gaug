@@ -24,6 +24,16 @@
           "text": "Getting Started",
           "link": "/gettingStarted",
           "file": "Main/GettingStarted.md"
+        },
+        {
+          "text": "Command Line",
+          "link": "/commandLine",
+          "file": "Main/commandLine.md"
+        },
+        {
+          "text": "Embedding Gaug",
+          "link": "/embedding",
+          "file": "Main/embedding.md"
         }
       ]
     },
@@ -46,6 +56,11 @@
           "file": "Features/operators.md"
         },
         {
+          "text": "Loops",
+          "link": "/loops",
+          "file": "Features/loops.md"
+        },
+        {
           "text": "Converting Data Types",
           "link": "/dataTypesConversion",
           "file": "Features/dataTypesConversion.md"
@@ -64,6 +79,11 @@
           "text": "Garbage Collection",
           "link": "/garbage-collector",
           "file": "Features/garbage-collector.md"
+        },
+        {
+          "text": "Resources",
+          "link": "/resources",
+          "file": "Features/resources.md"
         },
         {
           "text": "Installing and using Modules",
@@ -101,12 +121,22 @@
           "file": "Libraries/http-library.md"
         },
         {
+          "text": "JSON Library",
+          "link": "/json-library",
+          "file": "Libraries/json-library.md"
+        },
+        {
           "text": "File Library",
           "link": "/file-library",
           "file": "Libraries/file-library.md"
         },
         {
-          "text": ".env Library",
+          "text": "Buffer Library",
+          "link": "/buffer-library",
+          "file": "Libraries/buffer-library.md"
+        },
+        {
+          "text": "Environment Library",
           "link": "/env-library",
           "file": "Libraries/env-library.md"
         },
@@ -116,9 +146,29 @@
           "file": "Libraries/hash-library.md"
         },
         {
+          "text": "Game Library",
+          "link": "/game-library",
+          "file": "Libraries/game-library.md"
+        },
+        {
+          "text": "Bytes Library",
+          "link": "/bytes-library",
+          "file": "Libraries/bytes-library.md"
+        },
+        {
+          "text": "DLL Library",
+          "link": "/dll-library",
+          "file": "Libraries/dll-library.md"
+        },
+        {
           "text": "Gaug Library",
           "link": "/gaug-library",
           "file": "Libraries/gaug-library.md"
+        },
+        {
+          "text": "Runtime Library",
+          "link": "/runtime-library",
+          "file": "Libraries/runtime-library.md"
         },
         {
           "text": "Enums",

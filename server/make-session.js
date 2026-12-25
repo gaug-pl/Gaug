@@ -10,13 +10,23 @@
 //   - Browser: devtools -> Application -> Cookies -> add name "sid", value "<token>"
 //
 // The session never expires (same as normal logins) until logout or removal.
-// Requires DATABASE_URL (same as server.js).
+//
+// Two modes:
+//   1. ADMIN_KEY set (recommended): POSTs to the live server's
+//      /api/admin-session endpoint, so the session works immediately —
+//      no restart needed. Set ADMIN_KEY on the server (Render env vars)
+//      and pass the same value here.
+//   2. Fallback: writes the session row directly into Postgres. The running
+//      server keeps its database in memory, so this only takes effect after
+//      the server restarts/redeploys.
 const crypto = require("crypto"), fs = require("fs"), path = require("path");
 const { Pool } = require("pg");
 
 const SESSION_TTL = 200 * 365 * 86400e3;
 const SID = process.env.SECURE_COOKIES === "1" ? "__Host-sid" : "sid";
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
+const REGISTRY = (process.env.GAUG_PACKAGE_REGISTRY ||
+  "https://gaugregisteryapi.onrender.com/api/packages/").replace(/\/packages\/?$/, "/");
 
 function greenCredsExist() {
   if (process.env.ADMIN_HASH && process.env.ADMIN_SALT) return true;
@@ -27,13 +37,26 @@ function greenCredsExist() {
   } catch { return false; }
 }
 
-(async () => {
-  const username = process.argv[2];
-  if (!username) { console.error("Usage: node server/make-session.js <username>"); process.exit(1); }
-  if (!process.env.DATABASE_URL) {
-    console.error("DATABASE_URL is not set. Run this where the server's environment is available.");
-    process.exit(1);
+/* Mode 1: ask the live server to mint the session in-process. */
+async function viaServer(username) {
+  const res = await fetch(`${REGISTRY}admin-session`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-admin-key": process.env.ADMIN_KEY,
+      "origin": new URL(REGISTRY).origin,
+    },
+    body: JSON.stringify({ username }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.session) {
+    throw new Error(data.error || `server returned HTTP ${res.status}`);
   }
+  return data.session;
+}
+
+/* Mode 2: write the session row straight into Postgres (needs a restart). */
+async function viaDatabase(username) {
   const ln = username.toLowerCase();
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
   try {
@@ -55,8 +78,32 @@ function greenCredsExist() {
       "UPDATE gaug_storage SET data = $1::jsonb, updated_at = NOW() WHERE id = 1",
       [JSON.stringify(db)]
     );
-    console.log(`${SID}=${tok}`);
+    return `${SID}=${tok}`;
   } finally {
     await pool.end().catch(() => {});
   }
+}
+
+(async () => {
+  const username = process.argv[2];
+  if (!username) { console.error("Usage: node server/make-session.js <username>"); process.exit(1); }
+
+  if (process.env.ADMIN_KEY) {
+    try {
+      console.log(await viaServer(username));
+      return;
+    } catch (e) {
+      console.error(`Live server refused (${e.message}).`);
+      if (!process.env.DATABASE_URL) process.exit(1);
+      console.error("Falling back to direct database write — the server must be restarted before the session works.");
+    }
+  } else if (!process.env.DATABASE_URL) {
+    console.error("Set ADMIN_KEY (preferred) or DATABASE_URL to run this script.");
+    process.exit(1);
+  } else {
+    console.error("ADMIN_KEY not set — writing to the database directly.");
+    console.error("The running server keeps sessions in memory: restart/redeploy it before the session works.");
+  }
+
+  console.log(await viaDatabase(username));
 })().catch(e => { console.error("Failed:", e.message); process.exit(1); });

@@ -419,6 +419,30 @@ async function api(req, res, url) {
 
   if (route === "me" && m === "GET") return send(res, 200, { user: who, bio: s ? (own(db.profiles, s.ln) || {}).bio || "" : "", avatar: s ? (own(db.profiles, s.ln) || {}).avatarAt || 0 : 0, registration: REGISTRATION, licenses: LICENSES, tags: TAGS });
 
+  /* Break-glass session minting for server/make-session.js. Guarded by the
+     ADMIN_KEY env secret (not a login session) so it works when every account
+     is locked out. Disabled entirely when ADMIN_KEY is unset. Creates the
+     session in-process, so it is live immediately — unlike writing the DB
+     row directly, which the running server can't see until restart. */
+  if (route === "admin-session" && m === "POST") {
+    const want = process.env.ADMIN_KEY;
+    if (!want || req.headers["x-admin-key"] !== want) return fail(res, 404, "Not found");
+    const b = await readJson(req).catch(e => e);
+    if (b instanceof Error) return fail(res, 400, b.message);
+    const username = String(b.username || ""), ln = username.toLowerCase();
+    let rec = null;
+    const adm = own(db.admins, ln);
+    if (adm) rec = { ln, name: adm.name, role: "admin" };
+    else if (ln === "green" && greenAdminActive()) rec = { ln, name: "Green", role: "admin" };
+    else if (own(db.users, ln)) rec = { ln, name: own(db.users, ln).name, role: "user" };
+    if (!rec) return fail(res, 404, `No account named '${username}'.`);
+    const tok = crypto.randomBytes(32).toString("hex");
+    const k = sha(tok), srec = { ...rec, exp: Date.now() + SESSION_TTL };
+    sessions.set(k, srec); db.sessions[k] = srec;
+    await save();
+    return send(res, 200, { session: `${SID}=${tok}` });
+  }
+
   if (route === "logout" && m === "POST") {
     if (s) { dropSession(s.k); await save(); }
     return send(res, 200, { ok: true }, { "Set-Cookie": `${SID}=; HttpOnly; SameSite=None; Path=/; Max-Age=0; Secure` });

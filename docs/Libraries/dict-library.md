@@ -1,91 +1,99 @@
 # Dictionary Library
 
-::: warning
-This feature is still in progress and is not complete.
+Dictionaries are created with `{("key") = value}` pairs or plain `{v1, v2}` value lists, read with `d<"key">`, and written with `d<"key"> = v` (which creates the key if missing). `len(d)` counts entries. The `dict.*` functions cover the operations `<>` can't express.
+
+```gaug
+var d = {
+    ("host") = "localhost";
+    ("port") = 8080;
+};
+print(d<"host">);        # localhost
+d<"debug"> = true;       # creates the key
+print(len(d));           # 3
+```
+
+::: fn dict.has
+param d: dict
+param key: any
+returns boolean
+> Whether the key exists.
+
+```gaug
+print(dict.has(d, "host"));    # true
+print(dict.has(d, "missing")); # false
+```
 :::
 
-::: fn list.new
-> Creates a new list.
-
+::: fn dict.keys
+param d: dict
 returns list
+> All keys, as a list.
 
 ```gaug
-var List = list.new();
-
-print("Created a new list! " + List); # Output: Created a new list! []
-
+print(dict.keys(d));    # [host, port, debug]
 ```
 :::
 
-::: fn list.push
-> Pushes a value to an already existing list.
-param list: list - The list to push the value to.
-param value: super - The value to push to the list.
-
-returns null
+::: fn dict.values
+param d: dict
+returns list
+> All values, as a list - order matches `dict.keys`.
 
 ```gaug
-var List = list.new();
-list.push(List, "Hello World");
-
-print(List); # [Hello World]
-
+print(dict.values(d));  # [localhost, 8080, true]
 ```
 :::
 
-::: fn list.get
-> Gets a value from a list using it's index.
-param list: list - The list that has the passed index registered.
-param index: int - The index to get the value from.
-
-returns null
+::: fn dict.set
+param d: dict
+param key: any
+param value: any
+> Sets a key - same as `d<"key"> = value` but works when the key is dynamic.
 
 ```gaug
-var List = list.new();
-list.push(List, "Hello World");
-
-print(list.get(List, 0)); # Hello World
-
+var k = "dynamic";
+dict.set(d, k, 42);
+print(d<"dynamic">);    # 42
 ```
 :::
 
-::: fn list.copy
-param list: list - The list that has the passed index registered.
-param index: int - The index to get the value from.
+::: fn dict.remove
+param d: dict
+param key: any
+> Deletes a key. Removing a missing key is not an error.
 
-::: warning WARNING
-Attempting to check if a list is equal using == will always result to false, even if it contains the same values.
+```gaug
+dict.remove(d, "debug");
+print(dict.has(d, "debug"));    # false
+```
 :::
-> Returns a shallow copy of the passed list.
+
+::: fn dict.copy
+param d: dict
+param deep?: boolean
+returns dict
+> Shallow copy by default; pass `true` as the second argument for a deep copy that clones nested lists and dicts too.
 
 ```gaug
-var SomeList = {"value1", "value2", "value3"};
-var NewList = list.copy(SomeList);
-var Equal >>> boolean = false;
-
-if (NewList == SomeList) -> (
-    Equal = true
-);
-
-print(SomeList);
-print(NewList);
-
-# Output: [value1, value2, value3] [value1, value2, value3]
+var shallow = dict.copy(d);
+var deep = dict.copy(d, true);
 ```
+:::
 
-::: fn list.remove
-param list: list - The list that has the passed index registered.
-param index: int - The index to get the value from.
+::: warning
+`==` on dicts compares identity, not contents - two equal dicts are not `==`. Compare `dict.keys`/`dict.values` or serialize to check equality.
+:::
 
-> Removes the value from a list using the passed index.
+::: fn dict.merge
+param target: dict
+param source: dict
+returns dict - `target`
+> Copies every key from `source` into `target`, overwriting existing keys.
 
 ```gaug
-var SomeList = {"value1", "value2", "value3"};
-
-print(SomeList); # Output: [value1, value2, value3]
-
-list.remove(SomeList, 0);
-
-print(SomeList); # Output: [value2, value3]
-
+var base = {("name") = "World", ("score") = 0};
+var extra = {("score") = 10, ("level") = 2};
+var merged = dict.merge(base, extra);
+print(merged);    # {name: World, score: 10, level: 2}
 ```
+:::

@@ -1,199 +1,162 @@
 # HTTP Library
 
-::: fn http.post
-param url: string - The URL to send the POST request to.
-param body: string - The HTTP response body.
-param headers?: dict - Headers metadata to send to the server.
-
-> Sends a POST request to the passed URL.
+HTTP client. Fetch with:
 
 ```gaug
-var Body = json.encode({});
-
-func sendRequest() -> (
-    var Response = http.post(
-        "https://example.com",
-        Body
-    );
-
-    print(Response);
-);
-
-sendRequest();
+get gauglib http;
 ```
+
+Built on `runtime.http.request`, with helpers for the common verbs and
+a uniform response shape.
+
+::: warning
+HTTP requires network access - blocked in safe mode.
 :::
+
+## Response shape
+
+Every request returns a dict:
+
+```
+{ ok: bool, status: number, body: string, headers: dict, error: string }
+```
+
+- `ok` is `true` when the request completed at the transport level -
+  DNS, TLS and timeouts set it `false` and fill `error`.
+- `ok` stays `true` for HTTP error statuses: a 404 or 500 is a
+  successful *request* with `status` 404/500. Check `http.success(resp)`
+  for "2xx only".
+- `headers` is a dict of response header names to values.
+
+```gaug
+var resp = http.get("https://example.com/api");
+if (resp.ok) -> (
+    print("status ", resp.status);
+    print(resp.body);
+) else -> (
+    print("request failed: ", resp.error);
+);
+```
+
+## Requests
+
+All functions take an optional `headers` dict (`{name: value}`) - pass
+`null` or omit it for none.
 
 ::: fn http.get
-param url: string - The URL to send the GET request to.
-param headers?: dict - Headers metadata to send to the server.
-
-> Sends a GET request to the passed URL.
-
-```gaug
-
-func sendRequest() -> (
-    var Response = http.get("https://example.com");
-
-    print(Response);
-);
-
-sendRequest();
-```
+param url: string
+param headers?: dict
+> Sends a GET request.
 :::
 
-::: fn http.request
-param url: string - The URL to send the GET request to.
-param headers?: dict - Headers metadata to send to the server.
-
-> Template
-
-```gaug
-
-func sendRequest() -> (
-    var Response = http.template("https://example.com");
-
-    print(Response);
-);
-
-sendRequest();
-```
-:::
-
-::: fn http.generateUUID
-returns string
-> Generates a new UUID (not to be confused with GUID).
-
-```gaug
-var UUID = json.generateUUID();
-
-print(UUID); # will always print a new UUID.
-```
-:::
-
-::: fn http.query
-param url: string - The URL to send the QUERY request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a QUERY request to the passed URL.
-
-```gaug
-# to be added.
-```
+::: fn http.post
+param url: string
+param body: string
+param headers?: dict
+> Sends a POST request with a string body.
 :::
 
 ::: fn http.put
-param url: string - The URL to send the PUT request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a QUERY request to the passed URL.
-
-```gaug
-# to be added.
-```
+param url: string
+param body: string
+param headers?: dict
+> Sends a PUT request with a string body.
 :::
 
 ::: fn http.patch
-param url: string - The URL to send the PATCH request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a PATCH request to the passed URL.
-
-```gaug
-# to be added.
-```
+param url: string
+param body: string
+param headers?: dict
+> Sends a PATCH request with a string body.
 :::
 
 ::: fn http.delete
-param url: string - The URL to send the DELETE request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a DELETE request to the passed URL.
-
-```gaug
-# to be added.
-```
+param url: string
+param body?: string
+param headers?: dict
+> Sends a DELETE request; the body is optional.
 :::
 
 ::: fn http.head
-param url: string - The URL to send the HEAD request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a HEAD request to the passed URL.
-
-```gaug
-# to be added.
-```
+param url: string
+param headers?: dict
+> Sends a HEAD request - headers only, empty body.
 :::
 
 ::: fn http.options
-param url: string - The URL to send the OPTIONS request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
+param url: string
+param headers?: dict
+> Sends an OPTIONS request.
 :::
 
-> Sends a OPTIONS request to the passed URL.
+::: fn http.request
+param method: string
+param url: string
+param body: string or null
+param headers: dict
+> The generic form - any HTTP method. `body` must be `null` or a
+> string; passing `""` would make the server see a body on methods
+> like GET.
+:::
+
+## Convenience functions
+
+::: fn http.ok
+param resp: dict
+returns boolean
+> `resp.ok` - transport-level success.
+:::
+
+::: fn http.success
+param resp: dict
+returns boolean
+> `ok` **and** status in 200-299 - the usual "did it work" check.
+:::
+
+::: fn http.status / http.body / http.headers / http.error
+param resp: dict
+> Field accessors returning `resp.status`, `resp.body`,
+> `resp.headers`, `resp.error` respectively.
+:::
+
+::: fn http.postText
+param url: string
+param text: string
+param contentType: string
+param headers?: dict
+> POST `text` with `Content-Type: <contentType>` merged into the
+> headers. Useful for `postText(url, body, "application/json", null)`.
+:::
+
+::: fn http.getBody
+param url: string
+param headers?: dict
+returns string
+> GET a URL and return only the body (`""` on transport failure).
+:::
+
+## Utilities
+
+::: fn http.generateUUID
+returns string
+> A random UUID v4 (`xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx`).
+:::
+
+## Example
 
 ```gaug
-# to be added.
+get gauglib http;
+
+var resp = http.postText(
+    "https://api.example.com/items",
+    "{\"name\": \"gaug\"}",
+    "application/json",
+    null
+);
+
+if (http.success(resp)) -> (
+    print("created: ", resp.body);
+) else -> (
+    print("failed: status=", http.status(resp), " error=", http.error(resp));
+);
 ```
-:::
-
-::: fn http.trace
-param url: string - The URL to send the TRACE request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a TRACE request to the passed URL.
-
-```gaug
-# to be added.
-```
-:::
-
-::: fn http.connect
-param url: string - The URL to send the CONNECT request to.
-
-::: warning WARNING
-This feature is still not added (planed for the future).
-
-This feature is planned to be released in Gaug v1.0.5
-:::
-
-> Sends a CONNECT request to the passed URL.
-
-```gaug
-# to be added.
-```
-:::
